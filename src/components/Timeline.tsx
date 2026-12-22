@@ -91,7 +91,7 @@ function buildSpinePath(
 
 /**
  * 事记：手绘感 S 形中轴随滚动向下绘制（scroll-drawn S spine）。
- * 圆点落在 S 的波峰/波谷上，卡片通过短连线贴在圆点外侧。
+ * 圆点落在 S 的波峰/波谷上，卡片安静地待在两侧，不额外连线。
  * 数据按年份降序渲染，越靠后的时间越靠上。
  */
 export default function Timeline() {
