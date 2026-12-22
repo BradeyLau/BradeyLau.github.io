@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { TIMELINE_ENTRIES, TIMELINE_INTRO, type TimelineEntry } from '../config/timeline'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 
@@ -40,13 +40,62 @@ function TimelineItem({ entry, index }: { entry: TimelineEntry; index: number })
 }
 
 /**
- * 事记：中轴随滚动向下绘制（scroll-drawn center spine）。
+ * 生成贯穿列表的 S 形中轴。
+ * 曲线在每个节点的高度处经过中心线（圆点因此贴合），
+ * 在相邻节点之间用两段对称的三次贝塞尔控制点向左右摆动，形成流动的 S 形。
+ */
+function buildSpinePath(width: number, height: number, points: number[], narrow: boolean): string {
+  if (!width || !height || points.length === 0) return ''
+  const centerX = narrow ? 8 : width / 2
+  const amplitude = narrow ? 6 : Math.min(30, width * 0.055)
+  let path = `M ${centerX} 0`
+  let prevY = 0
+  let index = 0
+  for (const y of [...points, height]) {
+    const delta = y - prevY
+    const direction = index % 2 === 0 ? 1 : -1
+    path += ` C ${centerX + amplitude * direction} ${prevY + delta * 0.33}, ${centerX - amplitude * direction} ${prevY + delta * 0.67}, ${centerX} ${y}`
+    prevY = y
+    index += 1
+  }
+  return path
+}
+
+/**
+ * 事记：S 形中轴随滚动向下绘制（scroll-drawn S spine）。
  * 数据按年份降序渲染，越靠后的时间越靠上。
  */
 export default function Timeline() {
   const rootRef = useRef<HTMLElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
   const reduced = useReducedMotion()
   const [progress, setProgress] = useState(0)
+  const [spine, setSpine] = useState({ width: 0, height: 0, path: '' })
+
+  // 列表尺寸或内容变化后，重新测量节点位置并重建曲线
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+
+    const measure = () => {
+      const { width, height } = list.getBoundingClientRect()
+      const items = Array.from(list.querySelectorAll<HTMLElement>('.timeline-item'))
+      // 圆点中心相对列表顶部的 y：top 6px + 高 14px / 2 = 13px
+      const points = items.map((item) => item.offsetTop + 13)
+      // 与 CSS 媒体查询断点保持一致（视口 <=720px 时中轴靠左）
+      const narrow = window.innerWidth <= 720
+      setSpine({ width, height, path: buildSpinePath(width, height, points, narrow) })
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
 
   useEffect(() => {
     const el = rootRef.current
@@ -104,12 +153,33 @@ export default function Timeline() {
       id="timeline"
       className="timeline reveal"
       ref={rootRef}
-      style={{ '--spine-progress': `${progress}%` } as CSSProperties}
     >
       <header className="timeline-intro">
         <h2 className="timeline-intro__line">{TIMELINE_INTRO}</h2>
       </header>
-      <ol className="timeline-list">
+      <ol className="timeline-list" ref={listRef}>
+        {spine.path && (
+          <svg
+            className="timeline-spine"
+            viewBox={`0 0 ${spine.width} ${spine.height}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="spine-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" />
+                <stop offset="100%" stopColor="var(--ring)" />
+              </linearGradient>
+            </defs>
+            <path className="timeline-spine__track" d={spine.path} />
+            <path
+              className="timeline-spine__draw"
+              d={spine.path}
+              pathLength={100}
+              style={{ strokeDashoffset: `${100 - progress}` } as CSSProperties}
+            />
+          </svg>
+        )}
         {TIMELINE_ENTRIES.map((entry, index) => (
           <TimelineItem key={`${entry.year}-${entry.date}`} entry={entry} index={index} />
         ))}
