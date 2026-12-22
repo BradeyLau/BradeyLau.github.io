@@ -1,0 +1,18 @@
+.frame-border {
+  position: relative;
+  overflow: hidden;
+}
+
+.frame-border__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.frame-border__content {
+  position: relative;
+  z-index: 1;
+}

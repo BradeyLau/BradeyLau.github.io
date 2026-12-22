@@ -1,0 +1,522 @@
+@import './tokens.css';
+@import './timeline.css';
+
+/* ========== 基础重置 ========== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background .3s ease, color .3s ease;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: opacity .2s ease;
+}
+
+a:hover {
+  opacity: .7;
+}
+
+/* ========== 布局骨架 ========== */
+.site-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.site-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ========== 顶部导航 ========== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 8000;
+  background: var(--nav-bg);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 22px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--accent);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+  font-size: 13px;
+}
+
+.nav-links a {
+  position: relative;
+  color: var(--secondary);
+  transition: color .22s ease;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1.5px;
+  background: var(--accent);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+}
+
+.nav-links a:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+/* 当前所在页面：常驻下划线高亮 */
+.nav-links a.is-active {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.nav-links a.is-active::after {
+  transform: scaleX(1);
+}
+
+/* ========== 音乐开关 ========== */
+.sound-toggle {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color .22s ease, border-color .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s ease;
+}
+
+.sound-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.12) rotate(-8deg);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.sound-toggle:active {
+  transform: scale(.92);
+}
+
+.sound-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.ico-pause {
+  display: none;
+}
+
+.music-playing .ico-play {
+  display: none;
+}
+
+.music-playing .ico-pause {
+  display: block;
+}
+
+/* ========== 首屏 ========== */
+.hero {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 96px 24px 68px;
+  text-align: center;
+}
+
+.avatar-stage {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: crosshair;
+  border: 3px solid var(--card);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .14);
+  background: var(--quote-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.avatar-stage img,
+.avatar-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-stage img {
+  object-fit: cover;
+}
+
+.avatar-canvas {
+  opacity: 0;
+  transition: opacity .6s ease;
+  pointer-events: none;
+}
+
+.avatar-canvas.ready {
+  opacity: 1;
+}
+
+.avatar-stage .fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+/* 修复原 bug：失败态类加在 stage 自身，选择器应为 .avatar-stage.is-failed */
+.avatar-stage.is-failed {
+  border-color: var(--border);
+}
+
+.avatar-stage.is-failed img {
+  display: none;
+}
+
+.avatar-stage.is-failed .fallback {
+  display: grid;
+}
+
+.hero h1 {
+  font-size: clamp(38px, 6vw, 64px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  margin-top: 28px;
+}
+
+.hero .tag {
+  font-size: 19px;
+  color: var(--secondary);
+  margin-top: 14px;
+  letter-spacing: -.01em;
+}
+
+/* ========== 内容区 ========== */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+}
+
+/* 事记独立页：更宽的容器，让左右交替的卡片有舒展空间 */
+main.main--timeline {
+  max-width: 900px;
+  padding-top: 56px;
+}
+
+.about-frame {
+  border-radius: 24px;
+  padding: 44px 40px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+}
+
+.about-frame h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--tertiary);
+  margin-bottom: 22px;
+}
+
+.about-frame p {
+  font-size: 17px;
+  line-height: 1.78;
+  margin-bottom: 16px;
+}
+
+.about-frame p:last-child {
+  margin-bottom: 0;
+}
+
+.quote {
+  background: var(--quote-bg);
+  border-radius: 14px;
+  padding: 18px 22px;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  color: var(--text);
+  margin-bottom: 22px;
+}
+
+#bgm {
+  display: none;
+}
+
+/* ========== 滚动入场 ========== */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1);
+}
+
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ========== 鼠标光环 ========== */
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--ring);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: width .18s ease, height .18s ease, border-color .18s ease, opacity .25s ease, background .18s ease;
+}
+
+.cursor-ring.on {
+  opacity: .6;
+}
+
+.cursor-ring.hover {
+  width: 46px;
+  height: 46px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* ========== 看板小猫 ========== */
+.pet {
+  position: fixed;
+  right: 26px;
+  bottom: 22px;
+  width: 76px;
+  height: auto;
+  z-index: 9000;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: .85;
+  transition: opacity .25s ease, transform .16s ease;
+}
+
+.pet:hover {
+  opacity: 1;
+}
+
+.pet-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pet-breathe 3.2s ease-in-out infinite;
+}
+
+.pet-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 5.4s infinite;
+}
+
+.pet-tail {
+  transform-box: fill-box;
+  transform-origin: 15% 90%;
+  animation: pet-tail 2.8s ease-in-out infinite;
+}
+
+.pet-pupil {
+  transition: transform .2s ease;
+}
+
+@keyframes pet-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.03); }
+}
+
+@keyframes pet-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(.12); }
+  98% { transform: scaleY(1); }
+}
+
+@keyframes pet-tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-13deg); }
+}
+
+.pet-say {
+  position: fixed;
+  right: 108px;
+  bottom: 66px;
+  z-index: 9001;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--secondary);
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.pet-say.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ========== 页脚 ========== */
+footer {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+  border-top: 1px solid var(--border);
+  color: var(--tertiary);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 640px) {
+  .hero {
+    padding: 64px 20px 48px;
+  }
+
+  .hero .tag {
+    font-size: 17px;
+  }
+
+  .about-frame {
+    padding: 32px 24px;
+    border-radius: 20px;
+  }
+
+  .about-frame p {
+    font-size: 16px;
+  }
+
+  .pet {
+    width: 56px;
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .pet-say {
+    right: 76px;
+    bottom: 52px;
+  }
+}
+
+@media (max-width: 520px) {
+  .nav-links {
+    gap: 16px;
+    font-size: 12px;
+  }
+
+  .topbar-right {
+    gap: 14px;
+  }
+}
+
+/* ========== 减少动态效果 ========== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .pet-body,
+  .pet-eye,
+  .pet-tail {
+    animation: none;
+  }
+
+  .sound-toggle,
+  .sound-toggle svg,
+  .nav-links a::after {
+    transition: none !important;
+  }
+
+  .sound-toggle:hover {
+    transform: none;
+  }
+
+  .nav-links a:hover::after {
+    transform: scaleX(1);
+  }
+}
