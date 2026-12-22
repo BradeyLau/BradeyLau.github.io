@@ -40,29 +40,58 @@ function TimelineItem({ entry, index }: { entry: TimelineEntry; index: number })
 }
 
 /**
- * 生成贯穿列表的 S 形中轴。
- * 曲线在每个节点的高度处经过中心线（圆点因此贴合），
- * 在相邻节点之间用两段对称的三次贝塞尔控制点向左右摆动，形成流动的 S 形。
+ * 生成像手绘一样贯穿列表的 S 形中轴。
+ * 每个事件圆点落在曲线的一个“波峰/波谷”上：偶数项偏左、奇数项偏右，
+ * 相邻圆点之间用三次贝塞尔平滑过渡，整体形成一条连绵的 S，而不是逐段回到中线。
  */
-function buildSpinePath(width: number, height: number, points: number[], narrow: boolean): string {
+function buildSpinePath(
+  width: number,
+  height: number,
+  points: number[],
+  amplitude: number,
+  narrow: boolean,
+): string {
   if (!width || !height || points.length === 0) return ''
   const centerX = narrow ? 8 : width / 2
-  const amplitude = narrow ? 6 : Math.min(30, width * 0.055)
-  let path = `M ${centerX} 0`
+
+  // 宽屏时圆点左右交替；窄屏时中轴固定在左侧 8px。
+  const nodeX = (index: number) =>
+    narrow ? centerX : centerX + (index % 2 === 0 ? -amplitude : amplitude)
+
+  const firstX = nodeX(0)
+  // 顶部留一小段向左的起笔，模仿手绘 S 的开头。
+  const startX = narrow ? centerX : firstX - 18
+  let path = `M ${startX} 0`
+
+  let prevX = startX
   let prevY = 0
-  let index = 0
-  for (const y of [...points, height]) {
-    const delta = y - prevY
-    const direction = index % 2 === 0 ? 1 : -1
-    path += ` C ${centerX + amplitude * direction} ${prevY + delta * 0.33}, ${centerX - amplitude * direction} ${prevY + delta * 0.67}, ${centerX} ${y}`
+
+  for (let i = 0; i < points.length; i += 1) {
+    const y = points[i]
+    const x = nodeX(i)
+    const dy = y - prevY
+    const controlX1 = i === 0 ? startX : prevX
+    const controlX2 = x
+    path += ` C ${controlX1} ${prevY + dy * 0.55}, ${controlX2} ${y - dy * 0.55}, ${x} ${y}`
+    prevX = x
     prevY = y
-    index += 1
   }
+
+  // 末尾继续半个波，再收一小段水平笔锋。
+  const tailX = nodeX(points.length)
+  const dy = height - prevY
+  path += ` C ${prevX} ${prevY + dy * 0.55}, ${tailX} ${height - dy * 0.55}, ${tailX} ${height}`
+  if (!narrow) {
+    const endX = tailX + (tailX > centerX ? 18 : -18)
+    path += ` L ${endX} ${height}`
+  }
+
   return path
 }
 
 /**
- * 事记：S 形中轴随滚动向下绘制（scroll-drawn S spine）。
+ * 事记：手绘感 S 形中轴随滚动向下绘制（scroll-drawn S spine）。
+ * 圆点落在 S 的波峰/波谷上，卡片通过短连线贴在圆点外侧。
  * 数据按年份降序渲染，越靠后的时间越靠上。
  */
 export default function Timeline() {
@@ -70,7 +99,7 @@ export default function Timeline() {
   const listRef = useRef<HTMLOListElement>(null)
   const reduced = useReducedMotion()
   const [progress, setProgress] = useState(0)
-  const [spine, setSpine] = useState({ width: 0, height: 0, path: '' })
+  const [spine, setSpine] = useState({ width: 0, height: 0, path: '', amplitude: 0 })
 
   // 列表尺寸或内容变化后，重新测量节点位置并重建曲线
   useLayoutEffect(() => {
@@ -84,7 +113,13 @@ export default function Timeline() {
       const points = items.map((item) => item.offsetTop + 13)
       // 与 CSS 媒体查询断点保持一致（视口 <=720px 时中轴靠左）
       const narrow = window.innerWidth <= 720
-      setSpine({ width, height, path: buildSpinePath(width, height, points, narrow) })
+      const amplitude = narrow ? 6 : Math.min(width * 0.32, 260)
+      setSpine({
+        width,
+        height,
+        amplitude,
+        path: buildSpinePath(width, height, points, amplitude, narrow),
+      })
     }
 
     measure()
@@ -157,7 +192,11 @@ export default function Timeline() {
       <header className="timeline-intro">
         <h2 className="timeline-intro__line">{TIMELINE_INTRO}</h2>
       </header>
-      <ol className="timeline-list" ref={listRef}>
+      <ol
+        className="timeline-list"
+        ref={listRef}
+        style={{ '--spine-amplitude': `${spine.amplitude}px` } as CSSProperties}
+      >
         {spine.path && (
           <svg
             className="timeline-spine"

@@ -1,5 +1,6 @@
-/* ========== 事记时间轴：S 形中轴随滚动绘制 ==========
- * 桌面端中轴居中蜿蜒、卡片左右交替；移动端中轴靠左、卡片单列。
+/* ========== 事记时间轴：手绘感 S 形中轴随滚动绘制 ==========
+ * 桌面端中轴是一条大幅左右摆动的 S，圆点落在波峰/波谷，卡片通过短连线贴在圆点外侧；
+ * 移动端中轴靠左、卡片单列。
  * 曲线由 Timeline 组件测量节点后生成 SVG path，stroke-dashoffset 随滚动变化。
  */
 
@@ -29,6 +30,7 @@
 }
 
 .timeline-list {
+  --spine-amplitude: 120px;
   position: relative;
   list-style: none;
   padding: 0 0 8px;
@@ -90,12 +92,34 @@
   transition: border-color .4s ease, background .4s ease, box-shadow .4s ease, transform .4s ease;
 }
 
+/* 圆点落在 S 的波峰/波谷：左列偏左、右列偏右，而不是贴在列边缘 */
 .timeline-item--left .timeline-dot {
-  right: -7px;
+  left: calc(100% - var(--spine-amplitude));
+  right: auto;
 }
 
 .timeline-item--right .timeline-dot {
-  left: -7px;
+  left: var(--spine-amplitude);
+  right: auto;
+}
+
+/* 圆点到卡片之间的短连线，让卡片“挂”在 S 线上 */
+.timeline-dot::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  width: calc(var(--spine-amplitude) - 39px);
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+
+.timeline-item--left .timeline-dot::after {
+  left: 100%;
+}
+
+.timeline-item--right .timeline-dot::after {
+  right: 100%;
 }
 
 .timeline-item.in .timeline-dot {
@@ -259,6 +283,10 @@
   .timeline-item--right .timeline-dot {
     left: 1px;
     right: auto;
+  }
+
+  .timeline-dot::after {
+    display: none;
   }
 
   .timeline-item--left .timeline-card::before,
